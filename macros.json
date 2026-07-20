@@ -1,0 +1,18 @@
+{
+  "RUN_TESTS": {
+    "command": "echo Running test suites... && timeout 2",
+    "cwd": "C:\\Users\\Coraj\\.gemini\\antigravity\\scratch\\Genesis-micro-deck"
+  },
+  "REVIEW_PR": {
+    "command": "start chrome https://github.com/Coraje187/Genesis-Micro/pulls",
+    "cwd": ""
+  },
+  "COMMIT_PUSH": {
+    "command": "git add . && git commit -m \"Auto-sync from Deck\" && git push",
+    "cwd": "C:\\Users\\Coraj\\.gemini\\antigravity\\scratch\\Genesis-micro-deck"
+  },
+  "INTERRUPT": {
+    "command": "echo Agent Interrupted by user!",
+    "cwd": ""
+  }
+}

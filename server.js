@@ -4,6 +4,8 @@ const WebSocket = require('ws');
 const os = require('os');
 const path = require('path');
 const QRCode = require('qrcode');
+const fs = require('fs');
+const { exec } = require('child_process');
 
 const app = express();
 const server = http.createServer(app);
@@ -191,11 +193,50 @@ wss.on('connection', (ws, req) => {
           }
           break;
         }
+        case 'OPEN_MACRO_CONFIG': {
+          const macroPath = path.join(__dirname, 'macros.json');
+          if (!fs.existsSync(macroPath)) {
+            fs.writeFileSync(macroPath, JSON.stringify({}, null, 2));
+          }
+          exec(`start notepad "${macroPath}"`);
+          break;
+        }
         case 'TRIGGER_MACRO': {
           const { macro } = event.payload;
           const currentAgent = agents.find(a => a.id === activeAgentId);
           if (!currentAgent) break;
 
+          // Execute real macro if it exists in macros.json
+          const macroPath = path.join(__dirname, 'macros.json');
+          if (fs.existsSync(macroPath)) {
+            try {
+              const macroConfig = JSON.parse(fs.readFileSync(macroPath, 'utf8'));
+              if (macroConfig[macro] && macroConfig[macro].command) {
+                const cmd = macroConfig[macro].command;
+                currentAgent.logs.push(`> Executing real macro: ${cmd}`);
+                currentAgent.status = 'thinking';
+                currentAgent.progress = 50;
+                broadcastState();
+                
+                exec(cmd, { cwd: macroConfig[macro].cwd || __dirname }, (error, stdout, stderr) => {
+                  if (error) {
+                    currentAgent.logs.push(`ERROR: ${error.message}`);
+                    currentAgent.status = 'error';
+                  } else {
+                    currentAgent.logs.push(`SUCCESS: Task completed.`);
+                    currentAgent.status = 'completed';
+                  }
+                  currentAgent.progress = 100;
+                  broadcastState();
+                });
+                break; // Skip the fake simulations if a real macro exists
+              }
+            } catch (err) {
+              currentAgent.logs.push(`ERROR reading macros.json: ${err.message}`);
+            }
+          }
+
+          // Fallback UI Simulations
           if (macro === 'RUN_TESTS') {
             currentAgent.status = 'thinking';
             currentAgent.progress = 10;

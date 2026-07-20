@@ -559,6 +559,13 @@ function initEvents() {
     }
   });
 
+  const editMacrosBtn = document.getElementById('edit-macros-btn');
+  if (editMacrosBtn) {
+    editMacrosBtn.addEventListener('click', () => {
+      sendCommand('OPEN_MACRO_CONFIG');
+    });
+  }
+
   document.querySelectorAll('.macro-key').forEach(btn => {
     btn.addEventListener('click', () => sendCommand('TRIGGER_MACRO', { macro: btn.getAttribute('data-macro') }));
   });
