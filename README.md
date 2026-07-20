@@ -30,8 +30,14 @@ Genesis Micro turns repetitive AI workflows into physical-feeling controls. It a
 
 ## 🚀 Getting Started
 
-### 1. Run the PC Host App
+There are two ways to run the PC Host:
 
+### Option 1: Easy Installer (Recommended for Windows)
+1. Download the latest **Genesis Micro Setup 1.0.0.exe** from the Releases page.
+2. Run the installer. It will automatically launch the desktop overlay!
+3. Click the **"Edit Macros"** button in the app to open the built-in GUI Settings Suite and configure your AI agents.
+
+### Option 2: Run from Source
 Make sure you have [Node.js](https://nodejs.org/) installed.
 
 ```bash
@@ -45,7 +51,7 @@ npm install
 # Start the PC Bridge Server and Electron App
 npm start
 ```
-The desktop widget will appear, and the terminal will output a Wi-Fi IP and port (e.g. `http://192.168.1.x:3030`).
+The desktop widget will appear, and the terminal will output a Wi-Fi IP and port (e.g. `http://192.168.1.X:3030`).
 
 ### 2. Connect Your Tablet
 
@@ -58,7 +64,7 @@ There are three ways to use the tablet deck:
 
 **Option B: Web Browser (PWA)**
 1. Open your tablet's web browser (Chrome/Safari).
-2. Navigate to the PC's IP address (e.g., `http://192.168.1.142:3030`).
+2. Navigate to the PC's IP address (e.g., `http://192.168.1.X:3030`).
 3. Select "Add to Home Screen" to install it as a full-screen PWA!
 
 **Option C: USB Developer Mode (Instant Zero-Latency)**
