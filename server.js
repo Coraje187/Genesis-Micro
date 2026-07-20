@@ -48,7 +48,7 @@ let globalThinkingDepth = 2;
 let agents = [
   {
     id: 1,
-    name: 'Agent 1 • Main Coder',
+    name: 'Antigravity',
     status: 'thinking',
     task: 'Genesis Micro PC-Tablet Bridge active',
     thinkingDepth: 2,
@@ -61,7 +61,7 @@ let agents = [
   },
   {
     id: 2,
-    name: 'Agent 2 • Test Runner',
+    name: 'Claude',
     status: 'completed',
     task: 'Execution of 42 unit test suites',
     thinkingDepth: 1,
@@ -70,7 +70,7 @@ let agents = [
   },
   {
     id: 3,
-    name: 'Agent 3 • Security Scanner',
+    name: 'Kimi',
     status: 'attention',
     task: 'Permission review on file system access',
     thinkingDepth: 3,
@@ -83,7 +83,7 @@ let agents = [
   },
   {
     id: 4,
-    name: 'Agent 4 • Doc Writer',
+    name: 'Genesis Grid',
     status: 'idle',
     task: 'Standby for API schema changes',
     thinkingDepth: 2,
@@ -92,7 +92,7 @@ let agents = [
   },
   {
     id: 5,
-    name: 'Agent 5 • DB Migrator',
+    name: 'Coraje OS',
     status: 'thinking',
     task: 'Generating schema migration scripts',
     thinkingDepth: 4,
@@ -101,7 +101,7 @@ let agents = [
   },
   {
     id: 6,
-    name: 'Agent 6 • UI Designer',
+    name: 'Odysseus',
     status: 'idle',
     task: 'Standby',
     thinkingDepth: 1,
@@ -178,7 +178,31 @@ wss.on('connection', (ws, req) => {
       switch (event.type) {
         case 'SELECT_AGENT': {
           const id = Number(event.payload.agentId);
-          if (id >= 1 && id <= 6) activeAgentId = id;
+          if (id >= 1 && id <= 6) {
+            activeAgentId = id;
+            const currentAgent = agents.find(a => a.id === activeAgentId);
+            if (currentAgent) {
+              currentAgent.logs.push(`Channel ${id} selected.`);
+              let cmd = '';
+              if (id === 2) cmd = 'start "" "C:\\Users\\Coraj\\Desktop\\Open Design.lnk"'; // Claude
+              if (id === 3) cmd = 'start "" "C:\\Users\\Coraj\\Desktop\\Kimi.lnk"';
+              if (id === 4) cmd = 'start "" "C:\\Users\\Coraj\\Desktop\\Genesis Grid Dev.lnk"';
+              if (id === 5) cmd = 'start "" "C:\\Users\\Coraj\\.gemini\\antigravity\\scratch\\coraje-os\\start_coraje_os.bat"';
+              if (id === 6) cmd = 'start "" "C:\\Users\\Coraj\\.gemini\\antigravity\\scratch\\odysseus\\start_odysseus.bat"';
+
+              if (cmd) {
+                currentAgent.logs.push(`Launching ${currentAgent.name}...`);
+                currentAgent.status = 'thinking';
+                broadcastState();
+                exec(cmd, (err) => {
+                  if (err) currentAgent.logs.push(`Launch failed: ${err.message}`);
+                  else currentAgent.logs.push(`Launch command sent to PC.`);
+                  currentAgent.status = 'completed';
+                  broadcastState();
+                });
+              }
+            }
+          }
           break;
         }
         case 'SET_THINKING_DEPTH': {

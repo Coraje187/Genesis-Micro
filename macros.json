@@ -1,6 +1,6 @@
 {
   "RUN_TESTS": {
-    "command": "echo Running test suites... && timeout 2",
+    "command": "ping 127.0.0.1 -n 3 > nul",
     "cwd": "C:\\Users\\Coraj\\.gemini\\antigravity\\scratch\\Genesis-micro-deck"
   },
   "REVIEW_PR": {

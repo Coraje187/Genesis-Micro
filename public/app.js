@@ -603,12 +603,12 @@ window.addEventListener('DOMContentLoaded', () => {
 
   if (state.agents.length === 0) {
     state.agents = [
-      { id: 1, name: 'Agent 1 • Main Coder', status: 'thinking', task: 'Genesis Micro engine active', thinkingDepth: 2, progress: 65, logs: ['System online.'] },
-      { id: 2, name: 'Agent 2 • Test Runner', status: 'completed', task: 'Unit test suite passed', thinkingDepth: 1, progress: 100, logs: ['42 tests passed.'] },
-      { id: 3, name: 'Agent 3 • Security Scanner', status: 'attention', task: 'Awaiting permission', thinkingDepth: 3, progress: 40, logs: ['Scan complete.'] },
-      { id: 4, name: 'Agent 4 • Doc Writer', status: 'idle', task: 'Standby', thinkingDepth: 2, progress: 0, logs: ['Idle.'] },
-      { id: 5, name: 'Agent 5 • DB Migrator', status: 'thinking', task: 'Generating schema migration scripts', thinkingDepth: 4, progress: 25, logs: ['Deep reasoning active.'] },
-      { id: 6, name: 'Agent 6 • UI Designer', status: 'idle', task: 'Standby', thinkingDepth: 1, progress: 0, logs: ['Idle.'] }
+      { id: 1, name: 'Antigravity', status: 'thinking', task: 'Genesis Micro engine active', thinkingDepth: 2, progress: 65, logs: ['System online.'] },
+      { id: 2, name: 'Claude', status: 'completed', task: 'Unit test suite passed', thinkingDepth: 1, progress: 100, logs: ['42 tests passed.'] },
+      { id: 3, name: 'Kimi', status: 'attention', task: 'Awaiting permission', thinkingDepth: 3, progress: 40, logs: ['Scan complete.'] },
+      { id: 4, name: 'Genesis Grid', status: 'idle', task: 'Standby', thinkingDepth: 2, progress: 0, logs: ['Idle.'] },
+      { id: 5, name: 'Coraje OS', status: 'thinking', task: 'Generating schema migration scripts', thinkingDepth: 4, progress: 25, logs: ['Deep reasoning active.'] },
+      { id: 6, name: 'Odysseus', status: 'idle', task: 'Standby', thinkingDepth: 1, progress: 0, logs: ['Idle.'] }
     ];
   }
   renderDeck();
