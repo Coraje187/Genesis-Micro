@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Genesis Micro — Native AI Agent Controller</title>
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#101018">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="apple-touch-icon" href="/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&family=Outfit:wght@400;600;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+</head>
+<body class="theme-genesis-violet">
+  <div id="app" class="deck-container">
+    
+    <!-- HEADER BAR / FRAMELESS WINDOW TITLEBAR -->
+    <header class="deck-header window-drag-region">
+      <div class="brand window-no-drag">
+        <div class="brand-badge">GENESIS MICRO</div>
+        <span class="brand-sub">DESKTOP AGENT DECK</span>
+      </div>
+
+      <div class="header-controls window-no-drag">
+        
+        <!-- THEME SELECTOR DROPDOWN -->
+        <div class="theme-picker-wrapper">
+          <label for="theme-select" class="theme-label">🎨 THEME:</label>
+          <select id="theme-select" class="theme-dropdown">
+            <option value="genesis-violet">💜 Genesis Dark Violet</option>
+            <option value="antigravity-neon">⚡ Antigravity Neon</option>
+            <option value="cyberpunk-amber">🌙 Cyberpunk Amber</option>
+            <option value="emerald-matrix">🌿 Emerald Matrix</option>
+            <option value="custom">🎨 Custom Palette...</option>
+          </select>
+        </div>
+
+        <!-- CUSTOM RGB COLOR INPUT -->
+        <div id="custom-color-box" class="custom-color-box hidden">
+          <input type="color" id="primary-color-picker" value="#a855f7" title="Primary RGB Accent">
+          <input type="color" id="secondary-color-picker" value="#06b6d4" title="Secondary Glow">
+        </div>
+
+        <div id="connection-status" class="status-pill offline" title="Click to change PC IP">
+          <span class="pulse-dot"></span>
+          <span class="status-text">Connecting...</span>
+        </div>
+
+        <button id="pairing-btn" class="header-btn" title="Tablet Pairing & PC IP Settings">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="7" height="7"></rect>
+            <rect x="14" y="3" width="7" height="7"></rect>
+            <rect x="14" y="14" width="7" height="7"></rect>
+            <rect x="3" y="14" width="7" height="7"></rect>
+          </svg>
+          PC Connect
+        </button>
+
+        <button id="sound-btn" class="header-btn active" title="Toggle Mechanical Audio FX">
+          <span id="sound-icon">🔊</span> FX
+        </button>
+
+        <!-- ELECTRON WINDOW CONTROL BUTTONS -->
+        <div id="window-controls" class="window-controls">
+          <button id="pin-btn" class="win-btn" title="Pin Always on Top">📌</button>
+          <button id="min-btn" class="win-btn" title="Minimize Window">➖</button>
+          <button id="max-btn" class="win-btn" title="Maximize Window">🔲</button>
+          <button id="close-btn" class="win-btn close-win" title="Close Genesis Micro">&times;</button>
+        </div>
+
+      </div>
+    </header>
+
+    <!-- MAIN HARDWARE DECK GRID -->
+    <main class="deck-body">
+      
+      <!-- LEFT COL: 6 RGB AGENT KEYS -->
+      <section class="panel-section agent-keys-panel">
+        <div class="section-label">
+          <span>GENESIS CHANNELS</span>
+          <span class="section-hint">TAP KEY TO SWITCH</span>
+        </div>
+
+        <div class="agent-grid" id="agent-grid">
+          <!-- 6 Agent Keycaps dynamically generated -->
+        </div>
+      </section>
+
+      <!-- CENTER COL: ROTARY THINKING DIAL & JOYSTICK -->
+      <section class="panel-section center-control-panel">
+        
+        <!-- ROTARY ENCODER / THINKING DEPTH -->
+        <div class="rotary-card">
+          <div class="control-title">REASONING DEPTH DIAL</div>
+          <div class="dial-wrapper">
+            <div class="dial-ticks">
+              <div class="tick-mark tick-1" data-level="1"><span>LOW</span></div>
+              <div class="tick-mark tick-2" data-level="2"><span>BALANCED</span></div>
+              <div class="tick-mark tick-3" data-level="3"><span>DEEP</span></div>
+              <div class="tick-mark tick-4" data-level="4"><span>O1 MAX</span></div>
+            </div>
+
+            <div class="rotary-knob" id="rotary-knob">
+              <div class="knob-face">
+                <div class="knob-indicator"></div>
+                <div class="knob-center">
+                  <span id="knob-level-display">LVL 2</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="dial-caption">Drag / scroll wheel knob to adjust thinking depth</div>
+        </div>
+
+        <!-- D-PAD JOYSTICK -->
+        <div class="joystick-card">
+          <div class="control-title">STEP NAVIGATOR</div>
+          <div class="dpad">
+            <button class="dpad-btn up" data-dir="UP">▲</button>
+            <button class="dpad-btn left" data-dir="LEFT">◄</button>
+            <div class="dpad-center">OK</div>
+            <button class="dpad-btn right" data-dir="RIGHT">►</button>
+            <button class="dpad-btn down" data-dir="DOWN">▼</button>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- RIGHT COL: MACRO PADS & QUICK ACTION LAUNCHER -->
+      <section class="panel-section macro-panel">
+        <div class="section-label">MACRO ACTIONS</div>
+
+        <div class="macro-grid">
+          <button class="macro-key run-tests" data-macro="RUN_TESTS">
+            <div class="macro-icon">🧪</div>
+            <div class="macro-name">RUN TESTS</div>
+            <div class="macro-sub">npm test</div>
+          </button>
+
+          <button class="macro-key review-pr" data-macro="REVIEW_PR">
+            <div class="macro-icon">🔍</div>
+            <div class="macro-name">REVIEW PR</div>
+            <div class="macro-sub">Analyze Diffs</div>
+          </button>
+
+          <button class="macro-key commit-push" data-macro="COMMIT_PUSH">
+            <div class="macro-icon">🚀</div>
+            <div class="macro-name">COMMIT & PUSH</div>
+            <div class="macro-sub">Git Sync</div>
+          </button>
+
+          <button class="macro-key stop-agent" data-macro="STOP_AGENT">
+            <div class="macro-icon">🛑</div>
+            <div class="macro-name">INTERRUPT</div>
+            <div class="macro-sub">Stop Agent</div>
+          </button>
+
+          <button class="macro-key toggle-status span-full" data-macro="TOGGLE_STATUS">
+            <div class="macro-icon">🎛️</div>
+            <div class="macro-name">CYCLE STATUS STATE</div>
+            <div class="macro-sub">Idle ➔ Thinking ➔ Attention ➔ Complete ➔ Error</div>
+          </button>
+        </div>
+
+        <!-- QUICK PROMPT BAR -->
+        <div class="prompt-launcher">
+          <div class="control-title">DISPATCH QUICK PROMPT</div>
+          <div class="prompt-buttons">
+            <button class="prompt-chip" data-prompt="Refactor current file for readability">✨ Refactor</button>
+            <button class="prompt-chip" data-prompt="Find potential security vulnerabilities">🛡️ Audit Security</button>
+            <button class="prompt-chip" data-prompt="Generate missing unit tests">⚡ Add Tests</button>
+          </div>
+          <form id="custom-prompt-form" class="prompt-form">
+            <input type="text" id="prompt-input" placeholder="Dispatch prompt to active agent..." autocomplete="off">
+            <button type="submit" class="send-btn">SEND</button>
+          </form>
+        </div>
+
+      </section>
+    </main>
+
+    <!-- FOOTER / TELEMETRY MONITOR DRAWER -->
+    <footer class="deck-footer">
+      <div class="monitor-header">
+        <div class="active-agent-info">
+          <span id="active-agent-badge" class="agent-badge">CH-1</span>
+          <span id="active-agent-title" class="agent-title">Agent 1 • Main Coder</span>
+          <span id="active-agent-status-tag" class="status-tag tag-thinking">THINKING</span>
+        </div>
+        <div class="agent-progress-box">
+          <span id="progress-percent">65%</span>
+          <div class="progress-bar-bg">
+            <div id="progress-bar-fill" class="progress-bar-fill" style="width: 65%;"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="telemetry-logs" id="telemetry-logs">
+        <!-- Log lines dynamically appended -->
+      </div>
+    </footer>
+
+    <!-- TABLET PC CONNECT & QR SCANNER MODAL -->
+    <div id="pairing-modal" class="modal-overlay hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>⚡ Connect Tablet to PC Deck</h3>
+          <button id="close-modal-btn" class="close-btn">&times;</button>
+        </div>
+        <div class="modal-body">
+          <p>Enter your PC's Wi-Fi IP Address or scan the QR Code from your PC screen:</p>
+          
+          <!-- IP INPUT FORM -->
+          <form id="ip-connect-form" class="ip-form">
+            <div class="input-group">
+              <label for="target-ip-input">PC IP Address / Port:</label>
+              <input type="text" id="target-ip-input" placeholder="e.g. 192.168.1.142:3030" autocomplete="off">
+            </div>
+            <button type="submit" class="connect-btn">⚡ Connect Deck</button>
+            <div id="modal-conn-msg" class="modal-conn-msg"></div>
+          </form>
+
+          <!-- CAMERA QR SCANNER BUTTON & FEED -->
+          <div class="scanner-section">
+            <button id="start-scan-btn" class="camera-btn">📷 Scan QR with Camera</button>
+            <div id="scanner-container" class="scanner-container hidden">
+              <video id="qr-video" playsinline></video>
+              <canvas id="qr-canvas" class="hidden"></canvas>
+              <button id="stop-scan-btn" class="stop-scan-btn">Cancel Scan</button>
+            </div>
+          </div>
+
+          <!-- PC QR CODE DISPLAY (For PC mode) -->
+          <div id="pc-qr-box" class="pc-qr-box">
+            <hr class="divider">
+            <p class="modal-subtext">PC QR Code & Share Link:</p>
+            <div class="qr-container">
+              <img id="qr-image" src="" alt="Pairing QR Code">
+            </div>
+            <div class="ip-info">
+              <span>PC Direct URL:</span>
+              <code id="pc-url-display">http://192.168.1.X:3030</code>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

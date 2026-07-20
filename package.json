@@ -1,0 +1,33 @@
+{
+  "name": "genesis-micro",
+  "version": "1.0.0",
+  "description": "Genesis Micro — Native Desktop & Tablet AI Agent Controller Deck",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "server": "node server.js",
+    "dev": "electron ."
+  },
+  "keywords": [
+    "genesis-micro",
+    "ai-agents",
+    "desktop-app",
+    "electron",
+    "tablet-deck",
+    "remote-control"
+  ],
+  "author": "Antigravity",
+  "license": "MIT",
+  "dependencies": {
+    "@capacitor/camera": "^8.2.1",
+    "express": "^4.19.2",
+    "qrcode": "^1.5.3",
+    "ws": "^8.17.0"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^8.4.2",
+    "@capacitor/cli": "^8.4.2",
+    "@capacitor/core": "^8.4.2",
+    "electron": "^30.5.1"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "appId": "com.genesismicro.app",
+  "appName": "Genesis Micro",
+  "webDir": "public",
+  "bundledWebRuntime": false,
+  "server": {
+    "cleartext": true
+  }
+}

@@ -1,0 +1,68 @@
+# 🚀 Genesis Micro Deck
+
+**Genesis Micro Deck** is an open-source, dual-screen hardware emulation project that turns your PC and any Android tablet into an advanced, interactive AI Agent Controller Deck. 
+
+Forget paying $300+ for a physical macro pad! Genesis Micro uses web technologies, WebSockets, and Capacitor to provide a beautiful, fully functional hardware deck interface right on your tablet screen, bridged directly to a frameless Electron desktop app on your PC.
+
+![Genesis Micro Interface](https://via.placeholder.com/800x450.png?text=Genesis+Micro+Deck)
+
+## ✨ Features
+
+- 🖥️ **PC Desktop Host (Electron + Node.js)**: A sleek, frameless desktop overlay widget that stays pinned to your screen and shows real-time AI agent telemetry.
+- 📱 **Tablet Client (Android APK)**: A responsive, touch-optimized deck interface with haptic feedback, mechanical audio synthesizers, and real-time synchronization.
+- 🎨 **Dynamic Theme Engine**: Choose from beautiful CSS themes: *Genesis Dark Violet, Antigravity Neon, Cyberpunk Amber, Emerald Matrix*, or custom RGB tuning.
+- 🎛️ **Rotary Reasoning Dial**: A virtual scroll/drag dial to adjust the global "thinking depth" of your AI agents.
+- 🔌 **Zero-Config Pairing**: Scan the PC's QR code using the tablet's camera, or connect instantly over USB (`adb reverse`).
+- ⚡ **Real-Time WebSocket Bridge**: Instantaneous telemetry and macro commands between tablet and PC.
+
+## 🛠️ Tech Stack
+
+- **Host (PC)**: Node.js, Express, WebSocket (`ws`), Electron.
+- **Client (Tablet)**: HTML5, CSS3, Vanilla JS, Web Audio API.
+- **Android App**: Capacitor (`@capacitor/android`, `@capacitor/camera`), Android SDK.
+
+## 🚀 Getting Started
+
+### 1. Run the PC Host App
+
+Make sure you have [Node.js](https://nodejs.org/) installed.
+
+```bash
+# Clone the repository
+git clone https://github.com/yourusername/genesis-micro-deck.git
+cd genesis-micro-deck
+
+# Install dependencies
+npm install
+
+# Start the PC Bridge Server and Electron App
+npm start
+```
+The desktop widget will appear, and the terminal will output a Wi-Fi IP and port (e.g. `http://192.168.1.x:3030`).
+
+### 2. Connect Your Tablet
+
+There are three ways to use the tablet deck:
+
+**Option A: Android App (Recommended)**
+1. Compile the APK using Android Studio or Gradle (`npx cap sync android && cd android && ./gradlew assembleDebug`).
+2. Install `GenesisMicro.apk` on your tablet.
+3. Open the app and tap **"Scan QR with Camera"** to scan the QR code from the PC screen, or enter the PC's IP address.
+
+**Option B: Web Browser (PWA)**
+1. Open your tablet's web browser (Chrome/Safari).
+2. Navigate to the PC's IP address (e.g., `http://192.168.1.142:3030`).
+3. Select "Add to Home Screen" to install it as a full-screen PWA!
+
+**Option C: USB Developer Mode (Instant Zero-Latency)**
+1. Plug your Android tablet into the PC with USB Debugging enabled.
+2. Run `adb reverse tcp:3030 tcp:3030` on your PC.
+3. Open the app on your tablet and enter `localhost:3030` to connect instantly via USB!
+
+## 🤝 Contributing
+
+This project was built to democratize physical-style macro decks for developers and creators. Feel free to submit pull requests to add new themes, macro features, or integrations with real AI SDKs (like OpenAI or Gemini)!
+
+## 📄 License
+
+MIT License. Free to use, modify, and distribute.
