@@ -5,7 +5,16 @@ const os = require('os');
 const path = require('path');
 const QRCode = require('qrcode');
 const fs = require('fs');
+const os = require('os');
 const { exec } = require('child_process');
+
+const configDir = path.join(os.homedir(), '.genesis-micro');
+if (!fs.existsSync(configDir)) {
+  fs.mkdirSync(configDir, { recursive: true });
+}
+
+const CONFIG_FILE = path.join(configDir, 'channels.json');
+const MACROS_FILE = path.join(configDir, 'macros.json');
 
 const app = express();
 const server = http.createServer(app);
@@ -45,70 +54,44 @@ let qrCodeDataUrl = '';
 let activeAgentId = 1;
 let globalThinkingDepth = 2;
 
-let agents = [
-  {
-    id: 1,
-    name: 'Antigravity',
-    status: 'thinking',
-    task: 'Genesis Micro PC-Tablet Bridge active',
-    thinkingDepth: 2,
-    progress: 75,
-    logs: [
-      `PC server active on ${primaryIp}:${PORT}`,
-      'WebSocket state synchronization active',
-      'Thinking: checking network throughput...'
-    ]
-  },
-  {
-    id: 2,
-    name: 'Claude',
-    status: 'completed',
-    task: 'Execution of 42 unit test suites',
-    thinkingDepth: 1,
-    progress: 100,
-    logs: ['42 passed, 0 failed', 'Code coverage: 94.2%', 'Test run completed in 1.4s']
-  },
-  {
-    id: 3,
-    name: 'Kimi',
-    status: 'attention',
-    task: 'Permission review on file system access',
-    thinkingDepth: 3,
-    progress: 40,
-    logs: [
-      'Scanning AST for unsanitized paths...',
-      'WARNING: Elevated access requested',
-      'Awaiting user approval on PC...'
-    ]
-  },
-  {
-    id: 4,
-    name: 'Genesis Grid',
-    status: 'idle',
-    task: 'Standby for API schema changes',
-    thinkingDepth: 2,
-    progress: 0,
-    logs: ['Ready for next task.']
-  },
-  {
-    id: 5,
-    name: 'Coraje OS',
-    status: 'thinking',
-    task: 'Generating schema migration scripts',
-    thinkingDepth: 4,
-    progress: 25,
-    logs: ['Deep reasoning model engaged (O1-Max)', 'Analyzing foreign key constraints...']
-  },
-  {
-    id: 6,
-    name: 'Odysseus',
-    status: 'idle',
-    task: 'Standby',
-    thinkingDepth: 1,
-    progress: 0,
-    logs: ['Idle.']
-  }
-];
+let agents = [];
+
+function loadChannels() {
+  const channelsPath = path.join(__dirname, 'channels.json');
+  let config = {};
+  if (fs.existsSync(channelsPath)) {
+    try {
+      config = JSON.parse(fs.readFileSync(channelsPath, 'utf8'));
+    } catch (e) {
+      console.error('Error reading channels.json:', e);
+    }
+  const defaultNames = {
+    1: 'Agent 1 • Main Coder',
+    2: 'Agent 2 • Test Runner',
+    3: 'Agent 3 • Security Scanner',
+    4: 'Agent 4 • Doc Writer',
+    5: 'Agent 5 • DB Migrator',
+    6: 'Agent 6 • UI Designer'
+  };
+
+  agents = [1, 2, 3, 4, 5, 6].map(id => {
+    const ch = config[String(id)] || { name: defaultNames[id] || `Channel ${id}`, command: '', cwd: '' };
+    const existing = agents.find(a => a.id === id);
+    return {
+      id,
+      name: ch.name,
+      command: ch.command,
+      cwd: ch.cwd,
+      status: existing ? existing.status : (id === 1 ? 'thinking' : 'idle'),
+      task: existing ? existing.task : (id === 1 ? 'System Engine active' : 'Standby'),
+      thinkingDepth: existing ? existing.thinkingDepth : (id === 1 ? 2 : 1),
+      progress: existing ? existing.progress : (id === 1 ? 75 : 0),
+      logs: existing ? existing.logs : (id === 1 ? ['System online.'] : ['Idle.'])
+    };
+  });
+}
+
+loadChannels();
 
 function broadcastState() {
   const payload = JSON.stringify({
@@ -183,23 +166,22 @@ wss.on('connection', (ws, req) => {
             const currentAgent = agents.find(a => a.id === activeAgentId);
             if (currentAgent) {
               currentAgent.logs.push(`Channel ${id} selected.`);
-              let cmd = '';
-              if (id === 2) cmd = 'start "" "C:\\Users\\Coraj\\Desktop\\Open Design.lnk"'; // Claude
-              if (id === 3) cmd = 'start "" "C:\\Users\\Coraj\\Desktop\\Kimi.lnk"';
-              if (id === 4) cmd = 'start "" "C:\\Users\\Coraj\\Desktop\\Genesis Grid Dev.lnk"';
-              if (id === 5) cmd = 'start "" "C:\\Users\\Coraj\\.gemini\\antigravity\\scratch\\coraje-os\\start_coraje_os.bat"';
-              if (id === 6) cmd = 'start "" "C:\\Users\\Coraj\\.gemini\\antigravity\\scratch\\odysseus\\start_odysseus.bat"';
+              let cmd = currentAgent.command;
 
               if (cmd) {
                 currentAgent.logs.push(`Launching ${currentAgent.name}...`);
                 currentAgent.status = 'thinking';
                 broadcastState();
-                exec(cmd, (err) => {
+                exec(cmd, { cwd: currentAgent.cwd || __dirname }, (err) => {
                   if (err) currentAgent.logs.push(`Launch failed: ${err.message}`);
                   else currentAgent.logs.push(`Launch command sent to PC.`);
                   currentAgent.status = 'completed';
                   broadcastState();
                 });
+              } else {
+                currentAgent.logs.push(`No command mapped for Channel ${id}.`);
+                currentAgent.status = 'attention';
+                broadcastState();
               }
             }
           }
@@ -217,12 +199,34 @@ wss.on('connection', (ws, req) => {
           }
           break;
         }
-        case 'OPEN_MACRO_CONFIG': {
-          const macroPath = path.join(__dirname, 'macros.json');
-          if (!fs.existsSync(macroPath)) {
-            fs.writeFileSync(macroPath, JSON.stringify({}, null, 2));
+        case 'GET_CONFIG': {
+          let currentChannels = {};
+          let currentMacros = {};
+          try {
+            const channelsPath = path.join(__dirname, 'channels.json');
+            if (fs.existsSync(channelsPath)) currentChannels = JSON.parse(fs.readFileSync(channelsPath, 'utf8'));
+            
+            const macroPath = path.join(__dirname, 'macros.json');
+            if (fs.existsSync(macroPath)) currentMacros = JSON.parse(fs.readFileSync(macroPath, 'utf8'));
+          } catch (e) {
+            console.error('Error reading config for GET_CONFIG', e);
           }
-          exec(`start notepad "${macroPath}"`);
+          ws.send(JSON.stringify({ type: 'CONFIG_DATA', payload: { channels: currentChannels, macros: currentMacros } }));
+          break;
+        }
+        case 'SAVE_CONFIG': {
+          try {
+            const { channels, macros } = event.payload;
+            if (channels) {
+              fs.writeFileSync(path.join(__dirname, 'channels.json'), JSON.stringify(channels, null, 2));
+              loadChannels(); // Reload channels immediately
+            }
+            if (macros) {
+              fs.writeFileSync(path.join(__dirname, 'macros.json'), JSON.stringify(macros, null, 2));
+            }
+          } catch (e) {
+            console.error('Error saving config in SAVE_CONFIG', e);
+          }
           break;
         }
         case 'TRIGGER_MACRO': {
@@ -291,10 +295,57 @@ wss.on('connection', (ws, req) => {
           break;
         }
         case 'STEP_NAVIGATE': {
-          const direction = event.payload.direction;
+          const direction = (event.payload.direction || '').toLowerCase();
+          
+          let nextId = activeAgentId;
+
+          if (direction === 'left') {
+            nextId = activeAgentId - 1;
+          } else if (direction === 'right') {
+            nextId = activeAgentId + 1;
+          } else if (direction === 'up') {
+            nextId = activeAgentId - 2;
+          } else if (direction === 'down') {
+            nextId = activeAgentId + 2;
+          }
+
+          // Wrap around logic
+          if (nextId < 1) {
+            nextId = nextId + 6; // e.g., 1 - 2 = -1 -> + 6 = 5
+          } else if (nextId > 6) {
+            nextId = nextId - 6; // e.g., 5 + 2 = 7 -> - 6 = 1
+          }
+
+          if (nextId !== activeAgentId) {
+            activeAgentId = nextId;
+            const currentAgent = agents.find(a => a.id === activeAgentId);
+            if (currentAgent) {
+              currentAgent.logs.push(`Cycled to Channel ${nextId} via D-Pad (${direction.toUpperCase()}).`);
+              broadcastState();
+            }
+          }
+          break;
+        }
+        case 'LAUNCH_ACTIVE_AGENT': {
+          loadChannels(); // Dynamically reload config before launching
           const currentAgent = agents.find(a => a.id === activeAgentId);
           if (currentAgent) {
-            currentAgent.logs.push(`D-Pad navigate: ${direction}`);
+            let cmd = currentAgent.command;
+            if (cmd) {
+              currentAgent.logs.push(`Launching ${currentAgent.name}...`);
+              currentAgent.status = 'thinking';
+              broadcastState();
+              exec(cmd, { cwd: currentAgent.cwd || __dirname }, (err) => {
+                if (err) currentAgent.logs.push(`Launch failed: ${err.message}`);
+                else currentAgent.logs.push(`Launch command sent to PC.`);
+                currentAgent.status = 'completed';
+                broadcastState();
+              });
+            } else {
+              currentAgent.logs.push(`No command mapped for Channel ${activeAgentId}.`);
+              currentAgent.status = 'attention';
+              broadcastState();
+            }
           }
           break;
         }

@@ -5,5 +5,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
   maximize: () => ipcRenderer.send('window-maximize'),
   close: () => ipcRenderer.send('window-close'),
   toggleAlwaysOnTop: () => ipcRenderer.invoke('window-toggle-always-on-top'),
+  selectFile: () => ipcRenderer.invoke('select-file'),
   isElectron: true
 });

@@ -559,12 +559,128 @@ function initEvents() {
     }
   });
 
-  const editMacrosBtn = document.getElementById('edit-macros-btn');
-  if (editMacrosBtn) {
-    editMacrosBtn.addEventListener('click', () => {
-      sendCommand('OPEN_MACRO_CONFIG');
+  // === CONFIGURATION MODAL LOGIC ===
+  const settingsModal = document.getElementById('settings-modal');
+  const closeSettingsBtn = document.getElementById('close-settings-btn');
+  let currentConfigData = { channels: {}, macros: {} };
+
+  document.getElementById('edit-macros-btn').addEventListener('click', () => {
+    sendCommand('GET_CONFIG');
+    settingsModal.classList.remove('hidden');
+  });
+
+  closeSettingsBtn.addEventListener('click', () => {
+    settingsModal.classList.add('hidden');
+  });
+
+  // Tab switching
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+      e.target.classList.add('active');
+      document.getElementById(e.target.getAttribute('data-target')).classList.add('active');
+    });
+  });
+
+  function renderConfigForms(data) {
+    currentConfigData = data;
+    const chContainer = document.getElementById('channels-form-container');
+    const macContainer = document.getElementById('macros-form-container');
+    chContainer.innerHTML = '';
+    macContainer.innerHTML = '';
+
+    // Render Channels (1-6)
+    [1, 2, 3, 4, 5, 6].forEach(id => {
+      const ch = data.channels[String(id)] || { name: `Channel ${id}`, command: '' };
+      const row = document.createElement('div');
+      row.className = 'config-row';
+      row.innerHTML = `
+        <div class="config-header">CH-${id}</div>
+        <div class="config-input-group">
+          <label>Name</label>
+          <input type="text" id="ch-name-${id}" value="${ch.name}">
+        </div>
+        <div class="config-input-group">
+          <label>Command</label>
+          <input type="text" id="ch-cmd-${id}" value='${ch.command.replace(/'/g, "&apos;")}'>
+          <button type="button" class="browse-btn" data-target="ch-cmd-${id}">Browse...</button>
+        </div>
+      `;
+      chContainer.appendChild(row);
+    });
+
+    // Render Macros
+    const defaultMacros = {
+      'RUN_TESTS': { command: 'npm test', cwd: '' },
+      'REVIEW_PR': { command: 'echo Reviewing PR...', cwd: '' },
+      'COMMIT_PUSH': { command: 'git commit -m "Auto update" && git push', cwd: '' },
+      'STOP_AGENT': { command: 'echo Agent stopped.', cwd: '' },
+      'TOGGLE_STATUS': { command: 'echo Toggling status...', cwd: '' }
+    };
+    
+    Object.keys(defaultMacros).forEach(key => {
+      const mac = data.macros[key] || defaultMacros[key];
+      const row = document.createElement('div');
+      row.className = 'config-row';
+      row.innerHTML = `
+        <div class="config-header">${key}</div>
+        <div class="config-input-group">
+          <label>Command</label>
+          <input type="text" id="mac-cmd-${key}" value='${(mac.command || '').replace(/'/g, "&apos;")}'>
+          <button type="button" class="browse-btn" data-target="mac-cmd-${key}">Browse...</button>
+        </div>
+      `;
+      macContainer.appendChild(row);
+    });
+
+    // Attach Browse Handlers
+    document.querySelectorAll('.browse-btn').forEach(btn => {
+      btn.addEventListener('click', async (e) => {
+        if (window.electronAPI && window.electronAPI.selectFile) {
+          const filePath = await window.electronAPI.selectFile();
+          if (filePath) {
+            const inputId = e.target.getAttribute('data-target');
+            document.getElementById(inputId).value = `start "" "${filePath}"`;
+          }
+        } else {
+          alert('Native file browsing is only available when running from the Desktop App.');
+        }
+      });
     });
   }
+
+  // Save Settings
+  document.getElementById('save-settings-btn').addEventListener('click', () => {
+    const newChannels = {};
+    [1, 2, 3, 4, 5, 6].forEach(id => {
+      newChannels[String(id)] = {
+        name: document.getElementById(`ch-name-${id}`).value,
+        command: document.getElementById(`ch-cmd-${id}`).value,
+        cwd: ''
+      };
+    });
+
+    const newMacros = {};
+    const macroKeys = ['RUN_TESTS', 'REVIEW_PR', 'COMMIT_PUSH', 'STOP_AGENT', 'TOGGLE_STATUS'];
+    macroKeys.forEach(key => {
+      newMacros[key] = {
+        command: document.getElementById(`mac-cmd-${key}`).value,
+        cwd: ''
+      };
+    });
+
+    sendCommand('SAVE_CONFIG', { channels: newChannels, macros: newMacros });
+    settingsModal.classList.add('hidden');
+  });
+
+  // Handle incoming CONFIG_DATA
+  socket.addEventListener('message', (event) => {
+    const msg = JSON.parse(event.data);
+    if (msg.type === 'CONFIG_DATA') {
+      renderConfigForms(msg.payload);
+    }
+  });
 
   document.querySelectorAll('.macro-key').forEach(btn => {
     btn.addEventListener('click', () => sendCommand('TRIGGER_MACRO', { macro: btn.getAttribute('data-macro') }));
@@ -573,6 +689,13 @@ function initEvents() {
   document.querySelectorAll('.dpad-btn').forEach(btn => {
     btn.addEventListener('click', () => sendCommand('STEP_NAVIGATE', { direction: btn.getAttribute('data-dir') }));
   });
+
+  const okBtn = document.getElementById('dpad-ok-btn');
+  if (okBtn) {
+    okBtn.addEventListener('click', () => {
+      sendCommand('LAUNCH_ACTIVE_AGENT');
+    });
+  }
 
   document.querySelectorAll('.prompt-chip').forEach(chip => {
     chip.addEventListener('click', () => sendCommand('SIMULATE_NEW_TASK', { prompt: chip.getAttribute('data-prompt') }));

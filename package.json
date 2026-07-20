@@ -6,7 +6,8 @@
   "scripts": {
     "start": "electron .",
     "server": "node server.js",
-    "dev": "electron ."
+    "dev": "electron .",
+    "build": "electron-builder --win"
   },
   "keywords": [
     "genesis-micro",
@@ -28,6 +29,37 @@
     "@capacitor/android": "^8.4.2",
     "@capacitor/cli": "^8.4.2",
     "@capacitor/core": "^8.4.2",
-    "electron": "^30.5.1"
+    "electron": "^30.5.1",
+    "electron-builder": "^24.13.3"
+  },
+  "build": {
+    "appId": "com.antigravity.genesismicro",
+    "productName": "Genesis Micro",
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": "nsis",
+      "icon": "genesis_micro.ico"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    },
+    "extraResources": [
+      {
+        "from": ".",
+        "to": "app",
+        "filter": [
+          "**/*",
+          "!node_modules",
+          "!dist",
+          "!.git"
+        ]
+      }
+    ]
   }
 }

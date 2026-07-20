@@ -60,6 +60,24 @@ ipcMain.handle('window-toggle-always-on-top', () => {
   return false;
 });
 
+const { dialog } = require('electron');
+ipcMain.handle('select-file', async () => {
+  if (!mainWindow) return null;
+  const result = await dialog.showOpenDialog(mainWindow, {
+    title: 'Select Executable',
+    properties: ['openFile'],
+    filters: [
+      { name: 'Executables', extensions: ['exe', 'bat', 'cmd', 'lnk'] },
+      { name: 'All Files', extensions: ['*'] }
+    ]
+  });
+  
+  if (!result.canceled && result.filePaths.length > 0) {
+    return result.filePaths[0];
+  }
+  return null;
+});
+
 app.whenReady().then(() => {
   createWindow();
 

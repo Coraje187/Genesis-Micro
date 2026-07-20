@@ -1,8 +1,15 @@
-# 🚀 Genesis Micro Deck
+# 🚀 Genesis Micro - Universal AI Agent Deck 🎛️
 
-**Genesis Micro Deck** is an open-source, dual-screen hardware emulation project that turns your PC and any Android tablet into an advanced, interactive AI Agent Controller Deck. 
+Genesis Micro is a **Universal AI Agent Deck** that turns any PC and Tablet combination into a powerful, agentic control surface. 
 
-Forget paying $300+ for a physical macro pad! Genesis Micro uses web technologies, WebSockets, and Capacitor to provide a beautiful, fully functional hardware deck interface right on your tablet screen, bridged directly to a frameless Electron desktop app on your PC.
+It is designed as an open-source, agnostic software alternative to expensive physical macro pads (like the OpenAI Codex Micro). Instead of being locked into a single ecosystem, Genesis Micro can trigger, monitor, and manage **any** AI coding assistant—including Claude Desktop, local LLMs, Kimi, Gemini, or your own custom scripts.
+
+## Core Purpose
+Genesis Micro turns repetitive AI workflows into physical-feeling controls. It acts as a bridge between a Windows PC and any mobile device (Android, iOS, or tablet), allowing you to:
+- Launch and manage multiple AI agents simultaneously
+- Trigger custom scripts or complex batch files with a single tap
+- Monitor execution status and agent "thinking depth"
+- Keep your workflow in the "zone" without constantly switching windows
 
 ![Genesis Micro Interface](https://via.placeholder.com/800x450.png?text=Genesis+Micro+Deck)
 

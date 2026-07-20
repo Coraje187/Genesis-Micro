@@ -1,0 +1,32 @@
+{
+  "1": {
+    "name": "Agent 1 • Main Coder",
+    "command": "echo System diagnostic run...",
+    "cwd": ""
+  },
+  "2": {
+    "name": "Agent 2 • Test Runner",
+    "command": "start \"\" \"C:\\Program Files\\Claude\\Claude.exe\"",
+    "cwd": ""
+  },
+  "3": {
+    "name": "Agent 3 • Security Scanner",
+    "command": "echo Starting local model...",
+    "cwd": ""
+  },
+  "4": {
+    "name": "Agent 4 • Doc Writer",
+    "command": "echo Initializing data tools...",
+    "cwd": ""
+  },
+  "5": {
+    "name": "Agent 5 • DB Migrator",
+    "command": "echo Booting agent workflow...",
+    "cwd": ""
+  },
+  "6": {
+    "name": "Agent 6 • UI Designer",
+    "command": "echo Deploying to staging...",
+    "cwd": ""
+  }
+}

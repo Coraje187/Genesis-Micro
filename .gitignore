@@ -43,3 +43,5 @@ android/app/debug/
 dist/
 build/
 release/
+channels.json
+macros.json
