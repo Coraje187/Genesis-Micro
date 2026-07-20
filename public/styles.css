@@ -86,7 +86,7 @@ body.theme-emerald-matrix {
 body, html {
   width: 100%;
   height: 100%;
-  overflow: hidden;
+  overflow: auto;
   background-color: var(--bg-deck);
   color: var(--text-main);
   font-family: var(--font-ui);
@@ -96,7 +96,7 @@ body, html {
 .deck-container {
   display: flex;
   flex-direction: column;
-  height: 100vh;
+  min-height: 100vh;
   padding: 12px 16px;
   gap: 12px;
   background: radial-gradient(circle at 50% 0%, rgba(168,85,247,0.12) 0%, var(--bg-deck) 100%);

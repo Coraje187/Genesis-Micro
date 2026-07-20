@@ -11,22 +11,26 @@ const wss = new WebSocket.Server({ server });
 
 const PORT = process.env.PORT || 3030;
 
-// Get ALL non-internal IPv4 LAN addresses
+// Get ALL non-internal IPv4 LAN addresses, prioritizing 192.168.*
 function getAllLocalIps() {
   const interfaces = os.networkInterfaces();
-  const ips = [];
+  let ips = [];
   
   for (const name of Object.keys(interfaces)) {
     for (const net of interfaces[name]) {
-      if (net.family === 'IPv4' && !net.internal) {
-        if (net.address.startsWith('192.168.') || net.address.startsWith('10.') || net.address.startsWith('172.')) {
-          ips.unshift(net.address);
-        } else if (!net.address.startsWith('169.254.')) {
-          ips.push(net.address);
-        }
+      if (net.family === 'IPv4' && !net.internal && !net.address.startsWith('169.254.')) {
+        ips.push(net.address);
       }
     }
   }
+  
+  // Sort IPs: prioritize 192.168.* over 10.* and 172.* (Hyper-V/WSL)
+  ips.sort((a, b) => {
+    if (a.startsWith('192.168.') && !b.startsWith('192.168.')) return -1;
+    if (b.startsWith('192.168.') && !a.startsWith('192.168.')) return 1;
+    return 0;
+  });
+
   return ips.length > 0 ? ips : ['localhost'];
 }
 
