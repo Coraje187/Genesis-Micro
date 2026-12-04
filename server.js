@@ -5,7 +5,6 @@ const os = require('os');
 const path = require('path');
 const QRCode = require('qrcode');
 const fs = require('fs');
-const os = require('os');
 const { exec } = require('child_process');
 
 const configDir = path.join(os.homedir(), '.genesis-micro');
@@ -16,11 +15,42 @@ if (!fs.existsSync(configDir)) {
 const CONFIG_FILE = path.join(configDir, 'channels.json');
 const MACROS_FILE = path.join(configDir, 'macros.json');
 
+const PORT = process.env.PORT || 3030;
+const BIND_HOST = process.env.GENESIS_MICRO_HOST || '127.0.0.1';
+
+function isLoopbackAddress(addr) {
+  if (!addr) return false;
+  return addr === '127.0.0.1' || addr === '::1' || addr === '::ffff:127.0.0.1';
+}
+
+function isAllowedWsOrigin(origin) {
+  if (!origin) return true; // Native / Electron / Capacitor clients may omit Origin
+  try {
+    const parsed = new URL(origin);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:' && parsed.protocol !== 'capacitor:') {
+      return false;
+    }
+    const host = parsed.hostname.toLowerCase();
+    return host === 'localhost' || host === '127.0.0.1' || allIps.includes(host);
+  } catch {
+    return false;
+  }
+}
+
 const app = express();
 const server = http.createServer(app);
-const wss = new WebSocket.Server({ server });
-
-const PORT = process.env.PORT || 3030;
+const wss = new WebSocket.Server({
+  server,
+  verifyClient: (info, done) => {
+    const origin = info.origin || info.req.headers.origin;
+    if (!isAllowedWsOrigin(origin)) {
+      console.warn(`[Security] Rejected cross-origin WebSocket connection from Origin: ${origin}`);
+      done(false, 403, 'Forbidden Origin');
+      return;
+    }
+    done(true);
+  },
+});
 
 // Get ALL non-internal IPv4 LAN addresses, prioritizing 192.168.*
 function getAllLocalIps() {
@@ -47,7 +77,7 @@ function getAllLocalIps() {
 
 const allIps = getAllLocalIps();
 const primaryIp = allIps[0];
-const serverUrl = `http://${primaryIp}:${PORT}`;
+const serverUrl = `http://${BIND_HOST === '0.0.0.0' ? primaryIp : 'localhost'}:${PORT}`;
 let qrCodeDataUrl = '';
 
 // Initial AI Agent Deck State
@@ -56,8 +86,13 @@ let globalThinkingDepth = 2;
 
 let agents = [];
 
+function resolveConfigReadPath(userFile, fallbackName) {
+  if (fs.existsSync(userFile)) return userFile;
+  return path.join(__dirname, fallbackName);
+}
+
 function loadChannels() {
-  const channelsPath = path.join(__dirname, 'channels.json');
+  const channelsPath = resolveConfigReadPath(CONFIG_FILE, 'channels.json');
   let config = {};
   if (fs.existsSync(channelsPath)) {
     try {
@@ -65,6 +100,7 @@ function loadChannels() {
     } catch (e) {
       console.error('Error reading channels.json:', e);
     }
+  }
   const defaultNames = {
     1: 'Agent 1 • Main Coder',
     2: 'Agent 2 • Test Runner',
@@ -203,10 +239,10 @@ wss.on('connection', (ws, req) => {
           let currentChannels = {};
           let currentMacros = {};
           try {
-            const channelsPath = path.join(__dirname, 'channels.json');
+            const channelsPath = resolveConfigReadPath(CONFIG_FILE, 'channels.json');
             if (fs.existsSync(channelsPath)) currentChannels = JSON.parse(fs.readFileSync(channelsPath, 'utf8'));
             
-            const macroPath = path.join(__dirname, 'macros.json');
+            const macroPath = resolveConfigReadPath(MACROS_FILE, 'macros.json');
             if (fs.existsSync(macroPath)) currentMacros = JSON.parse(fs.readFileSync(macroPath, 'utf8'));
           } catch (e) {
             console.error('Error reading config for GET_CONFIG', e);
@@ -215,14 +251,18 @@ wss.on('connection', (ws, req) => {
           break;
         }
         case 'SAVE_CONFIG': {
+          if (!isLoopbackAddress(clientIp)) {
+            console.warn(`[Security] Rejected remote SAVE_CONFIG attempt from ${clientIp}`);
+            break;
+          }
           try {
-            const { channels, macros } = event.payload;
+            const { channels, macros } = event.payload || {};
             if (channels) {
-              fs.writeFileSync(path.join(__dirname, 'channels.json'), JSON.stringify(channels, null, 2));
+              fs.writeFileSync(CONFIG_FILE, JSON.stringify(channels, null, 2));
               loadChannels(); // Reload channels immediately
             }
             if (macros) {
-              fs.writeFileSync(path.join(__dirname, 'macros.json'), JSON.stringify(macros, null, 2));
+              fs.writeFileSync(MACROS_FILE, JSON.stringify(macros, null, 2));
             }
           } catch (e) {
             console.error('Error saving config in SAVE_CONFIG', e);
@@ -235,7 +275,7 @@ wss.on('connection', (ws, req) => {
           if (!currentAgent) break;
 
           // Execute real macro if it exists in macros.json
-          const macroPath = path.join(__dirname, 'macros.json');
+          const macroPath = resolveConfigReadPath(MACROS_FILE, 'macros.json');
           if (fs.existsSync(macroPath)) {
             try {
               const macroConfig = JSON.parse(fs.readFileSync(macroPath, 'utf8'));
@@ -383,7 +423,7 @@ app.get('/api/info', (req, res) => {
   });
 });
 
-server.listen(PORT, '0.0.0.0', async () => {
+server.listen(PORT, BIND_HOST, async () => {
   try {
     qrCodeDataUrl = await QRCode.toDataURL(serverUrl);
   } catch (err) {
