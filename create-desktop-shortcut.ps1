@@ -1,7 +1,10 @@
+param(
+    [string]$srcPath = (Join-Path $PSScriptRoot "public\icon-512.png")
+)
+
 Add-Type -AssemblyName System.Drawing
 
-$srcPath = "C:\Users\Coraj\.gemini\antigravity\brain\5877f627-fd07-44cc-99bb-6a1bc492bad4\genesis_micro_app_icon_1784513637845.jpg"
-$icoPath = "C:\Users\Coraj\.gemini\antigravity\scratch\Genesis-micro-deck\genesis_micro.ico"
+$icoPath = Join-Path $PSScriptRoot "genesis_micro.ico"
 
 # Convert 3D hardware icon to native Windows .ico
 $img = [System.Drawing.Image]::FromFile($srcPath)
@@ -23,8 +26,8 @@ $shortcutPath = Join-Path $desktopPath "Genesis Micro.lnk"
 
 $WshShell = New-Object -ComObject WScript.Shell
 $shortcut = $WshShell.CreateShortcut($shortcutPath)
-$shortcut.TargetPath = "C:\Users\Coraj\start-genesis-micro.bat"
-$shortcut.WorkingDirectory = "C:\Users\Coraj\.gemini\antigravity\scratch\Genesis-micro-deck"
+$shortcut.TargetPath = Join-Path $PSScriptRoot "start-genesis-micro.bat"
+$shortcut.WorkingDirectory = $PSScriptRoot
 $shortcut.IconLocation = "$icoPath,0"
 $shortcut.Description = "Genesis Micro - AI Agent Controller Deck"
 $shortcut.Save()

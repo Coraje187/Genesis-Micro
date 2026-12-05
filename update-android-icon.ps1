@@ -1,6 +1,9 @@
+param(
+    [string]$srcPath = (Join-Path $PSScriptRoot "public\icon-512.png")
+)
+
 Add-Type -AssemblyName System.Drawing
 
-$srcPath = "C:\Users\Coraj\.gemini\antigravity\brain\5877f627-fd07-44cc-99bb-6a1bc492bad4\genesis_micro_app_icon_1784513637845.jpg"
 if (-not (Test-Path $srcPath)) {
     Write-Error "Source image not found at $srcPath"
     exit 1
@@ -26,12 +29,12 @@ function Resize-And-Save($targetPath, $width, $height) {
 }
 
 # Web App & PWA Icons
-Resize-And-Save "C:\Users\Coraj\.gemini\antigravity\scratch\codex-micro-deck\public\icon-512.png" 512 512
-Resize-And-Save "C:\Users\Coraj\.gemini\antigravity\scratch\codex-micro-deck\public\icon-192.png" 192 192
-Resize-And-Save "C:\Users\Coraj\.gemini\antigravity\scratch\codex-micro-deck\public\favicon.ico" 64 64
+Resize-And-Save (Join-Path $PSScriptRoot "public\icon-512.png") 512 512
+Resize-And-Save (Join-Path $PSScriptRoot "public\icon-192.png") 192 192
+Resize-And-Save (Join-Path $PSScriptRoot "public\favicon.ico") 64 64
 
 # Android App Mipmap Icons
-$resDir = "C:\Users\Coraj\.gemini\antigravity\scratch\codex-micro-deck\android\app\src\main\res"
+$resDir = Join-Path $PSScriptRoot "android\app\src\main\res"
 
 $sizes = @{
     "mipmap-mdpi"    = 48
