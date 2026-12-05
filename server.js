@@ -5,6 +5,7 @@ const os = require('os');
 const path = require('path');
 const QRCode = require('qrcode');
 const fs = require('fs');
+const crypto = require('crypto');
 const { exec } = require('child_process');
 
 const configDir = path.join(os.homedir(), '.genesis-micro');
@@ -14,9 +15,52 @@ if (!fs.existsSync(configDir)) {
 
 const CONFIG_FILE = path.join(configDir, 'channels.json');
 const MACROS_FILE = path.join(configDir, 'macros.json');
+const TOKEN_FILE = path.join(configDir, 'pairing-token');
 
 const PORT = process.env.PORT || 3030;
 const BIND_HOST = process.env.GENESIS_MICRO_HOST || '127.0.0.1';
+
+function loadOrCreatePairingToken() {
+  if (process.env.GENESIS_MICRO_TOKEN && process.env.GENESIS_MICRO_TOKEN.trim().length >= 16) {
+    return process.env.GENESIS_MICRO_TOKEN.trim();
+  }
+  try {
+    if (fs.existsSync(TOKEN_FILE)) {
+      const existing = fs.readFileSync(TOKEN_FILE, 'utf8').trim();
+      if (existing.length >= 32) return existing;
+    }
+  } catch (e) {
+    console.warn('[Security] Could not read existing pairing token, regenerating:', e.message);
+  }
+  const generated = crypto.randomBytes(24).toString('hex');
+  try {
+    fs.writeFileSync(TOKEN_FILE, generated + '\n', { mode: 0o600 });
+  } catch (e) {
+    console.warn('[Security] Could not persist pairing token:', e.message);
+  }
+  return generated;
+}
+
+const PAIRING_TOKEN = loadOrCreatePairingToken();
+
+function isValidPairingToken(candidate) {
+  if (typeof candidate !== 'string' || !candidate) return false;
+  const a = Buffer.from(candidate);
+  const b = Buffer.from(PAIRING_TOKEN);
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
+
+function extractRequestToken(req) {
+  try {
+    const url = new URL(req.url || '/', 'http://localhost');
+    const qToken = url.searchParams.get('token');
+    if (qToken) return qToken;
+  } catch {}
+  const headerToken = req.headers && req.headers['x-genesis-token'];
+  if (typeof headerToken === 'string' && headerToken.trim()) return headerToken.trim();
+  return '';
+}
 
 function isLoopbackAddress(addr) {
   if (!addr) return false;
@@ -48,6 +92,15 @@ const wss = new WebSocket.Server({
       done(false, 403, 'Forbidden Origin');
       return;
     }
+    const clientIp = info.req.socket && info.req.socket.remoteAddress;
+    if (!isLoopbackAddress(clientIp)) {
+      const provided = extractRequestToken(info.req);
+      if (!isValidPairingToken(provided)) {
+        console.warn(`[Security] Rejected unauthenticated LAN WebSocket connection from ${clientIp}`);
+        done(false, 401, 'Unauthorized: valid pairing token required');
+        return;
+      }
+    }
     done(true);
   },
 });
@@ -77,7 +130,8 @@ function getAllLocalIps() {
 
 const allIps = getAllLocalIps();
 const primaryIp = allIps[0];
-const serverUrl = `http://${BIND_HOST === '0.0.0.0' ? primaryIp : 'localhost'}:${PORT}`;
+const baseServerUrl = `http://${BIND_HOST === '0.0.0.0' ? primaryIp : 'localhost'}:${PORT}`;
+const serverUrl = `${baseServerUrl}/?token=${encodeURIComponent(PAIRING_TOKEN)}`;
 let qrCodeDataUrl = '';
 
 // Initial AI Agent Deck State
@@ -411,6 +465,11 @@ wss.on('connection', (ws, req) => {
 app.use(express.static(path.join(__dirname, 'public')));
 
 app.get('/api/info', (req, res) => {
+  const clientIp = req.socket && req.socket.remoteAddress;
+  const authorized = isLoopbackAddress(clientIp) || isValidPairingToken(extractRequestToken(req));
+  if (!authorized) {
+    return res.status(401).json({ error: 'Unauthorized: valid pairing token required' });
+  }
   res.json({
     serverUrl,
     localIp: primaryIp,

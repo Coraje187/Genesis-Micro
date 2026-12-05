@@ -24,6 +24,23 @@ let state = {
   qrCodeDataUrl: ''
 };
 
+// --- PAIRING TOKEN MANAGEMENT ---
+function getPairingToken() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const urlToken = params.get('token');
+    if (urlToken && urlToken.trim()) {
+      localStorage.setItem('genesis_pairing_token', urlToken.trim());
+      if (window.history && window.history.replaceState) {
+        const cleanUrl = window.location.pathname + window.location.hash;
+        window.history.replaceState({}, document.title, cleanUrl);
+      }
+      return urlToken.trim();
+    }
+  } catch {}
+  return localStorage.getItem('genesis_pairing_token') || '';
+}
+
 // --- GET ACTIVE PC IP / HOST FOR WEBSOCKET ---
 function getTargetHost() {
   const savedIp = localStorage.getItem('genesis_pc_ip');
@@ -39,10 +56,23 @@ function initWebSocket(customHost = null) {
   if (isConnecting) return;
   isConnecting = true;
 
-  let host = customHost || getTargetHost();
+  let rawTarget = customHost || getTargetHost();
+  let pairingToken = getPairingToken();
+
+  // Extract ?token=... if a full pairing QR URL was scanned or pasted
+  try {
+    const parsedTarget = new URL(/^https?:\/\//i.test(rawTarget) ? rawTarget : `http://${rawTarget}`);
+    const scannedToken = parsedTarget.searchParams.get('token');
+    if (scannedToken && scannedToken.trim()) {
+      pairingToken = scannedToken.trim();
+      localStorage.setItem('genesis_pairing_token', pairingToken);
+    }
+  } catch {}
+
+  let host = rawTarget;
   
-  // Clean host string: strip http:// or https:// prefix and trailing paths
-  host = host.replace(/^https?:\/\//i, '').replace(/\/.*$/, '').trim();
+  // Clean host string: strip http:// or https:// prefix and trailing paths/query
+  host = host.replace(/^https?:\/\//i, '').replace(/[/?#].*$/, '').trim();
   
   // Append default port 3030 if missing
   if (!host.includes(':')) {
@@ -50,9 +80,10 @@ function initWebSocket(customHost = null) {
   }
 
   // ALWAYS force unencrypted ws:// for PC WebSocket bridge connection
-  const wsUrl = `ws://${host}`;
+  const tokenQuery = pairingToken ? `/?token=${encodeURIComponent(pairingToken)}` : '';
+  const wsUrl = `ws://${host}${tokenQuery}`;
 
-  console.log(`[Genesis Micro] Connecting to PC Deck at: ${wsUrl}`);
+  console.log(`[Genesis Micro] Connecting to PC Deck at: ws://${host}`);
   
   const statusEl = document.getElementById('connection-status');
   const modalMsgEl = document.getElementById('modal-conn-msg');
