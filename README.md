@@ -78,7 +78,7 @@ This project was built to democratize physical-style macro decks for developers 
 
 ## 📄 License
 
-MIT License. Free to use, modify, and distribute.
+Apache-2.0 License. Free to use, modify, and distribute.
 
 ## License & Trademarks
 
